@@ -1,0 +1,135 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-athletic: "Archivo", "Plus Jakarta Sans", sans-serif;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --color-brand-red: #E53935;
+  --color-brand-red-deep: #C62828;
+  --color-surface-canvas: #F7F7F8;
+  --color-surface-card: #FFFFFF;
+  --color-ink-primary: #171717;
+  --color-ink-secondary: #777777;
+  --color-line-subtle: #EEEEEE;
+  --color-accent-green: #22A06B;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #F7F7F8;
+    color: #171717;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-athletic {
+    font-family: var(--font-athletic);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@keyframes fitproTabEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes waterWaveShift {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes fitproPopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.76) translateY(10px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.04) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes fitproCharacterFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes fitproBoomRing {
+  0% {
+    opacity: 0.75;
+    transform: scale(0.55);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+@keyframes fitproSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fitpro-tab-enter {
+  animation: fitproTabEnter 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.fitpro-water-wave {
+  animation: waterWaveShift 3.2s linear infinite;
+}
+
+.fitpro-pop-in {
+  animation: fitproPopIn 320ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.fitpro-character-float {
+  animation: fitproCharacterFloat 2.8s ease-in-out infinite;
+}
+
+.fitpro-boom-ring {
+  animation: fitproBoomRing 1.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.fitpro-slide-up {
+  animation: fitproSlideUp 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
