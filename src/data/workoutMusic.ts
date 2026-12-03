@@ -7,10 +7,16 @@ export interface WorkoutTrack {
 
 export const WORKOUT_TRACKS: WorkoutTrack[] = [
   {
-    id: 'ziddi-motivation',
-    title: 'Ziddi Dil',
-    mood: 'Motivational Gym Phonk',
-    src: '/audio/ziddi-motivation.mp3',
+    id: 'improve-bintu-pabra',
+    title: 'Improve',
+    mood: 'Bintu Pabra',
+    src: '/audio/improve-bintu-pabra.mp3',
+  },
+  {
+    id: 'discipline-hellblade',
+    title: 'discipline',
+    mood: 'HELLBLADE',
+    src: '/audio/discipline-hellblade.mp3',
   },
   {
     id: 'toote-khwab-lofi',
@@ -23,11 +29,5 @@ export const WORKOUT_TRACKS: WorkoutTrack[] = [
     title: 'Night Drive',
     mood: 'Trending Reel Bass',
     src: '/audio/night-drive-reel.mp3',
-  },
-  {
-    id: 'subah-focus',
-    title: 'Subah Hustle',
-    mood: 'Clean Focus Beat',
-    src: '/audio/subah-focus.mp3',
   },
 ];

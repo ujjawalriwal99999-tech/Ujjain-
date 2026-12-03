@@ -307,15 +307,15 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     </div>
   );
 
-  // COMPLETED SCREEN
-  if (phase === 'completed' && recordedLog) {
-    return (
-      <div
-        data-testid="workout-completed-screen"
-        className="fixed inset-0 z-50 bg-white flex flex-col items-center justify-center p-6 overflow-y-auto"
-      >
-        <audio ref={audioRef} loop preload="none" />
-        <div className="w-full max-w-md text-center space-y-6">
+  const renderPhaseContent = () => {
+    // COMPLETED SCREEN
+    if (phase === 'completed' && recordedLog) {
+      return (
+        <div
+          data-testid="workout-completed-screen"
+          className="fixed inset-0 z-50 bg-white flex flex-col items-center justify-center p-6 overflow-y-auto"
+        >
+          <div className="w-full max-w-md text-center space-y-6">
           <div className="w-20 h-20 rounded-full bg-[#22A06B]/10 text-[#22A06B] flex items-center justify-center mx-auto">
             <Trophy className="w-10 h-10" />
           </div>
@@ -370,18 +370,17 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     );
   }
 
-  // 15-SECOND SOLID RED REST TIMER SCREEN
-  if (phase === 'rest') {
-    const restTotal = currentExercise?.restSeconds || DEFAULT_REST_SECONDS;
-    const progressPercent = restTotal > 0 ? (restSecondsLeft / restTotal) * 100 : 0;
+    // 15-SECOND SOLID RED REST TIMER SCREEN
+    if (phase === 'rest') {
+      const restTotal = currentExercise?.restSeconds || DEFAULT_REST_SECONDS;
+      const progressPercent = restTotal > 0 ? (restSecondsLeft / restTotal) * 100 : 0;
 
-    return (
-      <div
-        data-testid="rest-timer-screen"
-        className="fixed inset-0 z-50 bg-[#E53935] text-white flex flex-col justify-between p-6 select-none"
-      >
-        <audio ref={audioRef} loop preload="none" />
-        <div className="max-w-md w-full mx-auto flex items-center justify-between gap-2">
+      return (
+        <div
+          data-testid="rest-timer-screen"
+          className="fixed inset-0 z-50 bg-[#E53935] text-white flex flex-col justify-between p-6 select-none"
+        >
+          <div className="max-w-md w-full mx-auto flex items-center justify-between gap-2">
           <span className="text-sm font-semibold text-white/90">Rest · 15s</span>
           <div className="flex items-center gap-2">
             {renderMusicControl()}
@@ -462,15 +461,14 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     );
   }
 
-  if (!currentExercise) return null;
+    if (!currentExercise) return null;
 
-  // ACTIVE WORKOUT PLAYER — Solid Red Background, White Text, Single Music Option, Small 'X' Close, Reps/Timer, Continue
-  return (
-    <div
-      data-testid="workout-player-screen"
-      className="fixed inset-0 z-50 bg-[#E53935] text-white flex flex-col justify-between overflow-y-auto"
-    >
-      <audio ref={audioRef} loop preload="none" />
+    // ACTIVE WORKOUT PLAYER — Solid Red Background, White Text, Single Music Option, Small 'X' Close, Reps/Timer, Continue
+    return (
+      <div
+        data-testid="workout-player-screen"
+        className="fixed inset-0 z-50 bg-[#E53935] text-white flex flex-col justify-between overflow-y-auto"
+      >
 
       {/* Minimal Header with Single Music Selector + Small 'X' Close Button */}
       <header className="max-w-xl w-full mx-auto px-5 pt-5 pb-2 flex items-center justify-between gap-3">
@@ -605,5 +603,13 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
         </div>
       )}
     </div>
+    );
+  };
+
+  return (
+    <>
+      <audio ref={audioRef} loop preload="auto" />
+      {renderPhaseContent()}
+    </>
   );
 };
