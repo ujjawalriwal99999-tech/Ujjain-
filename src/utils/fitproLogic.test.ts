@@ -1,222 +1,197 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EXERCISES } from '../data/exercises';
-import { MEAL_DATABASE } from '../data/meals';
+import test from 'node:test';
+import { WorkoutExerciseItem, WorkoutHistoryEntry, WorkoutRoutine } from '../types/fitpro';
 import {
-  buildMonthlyChartData,
-  buildWeeklyChartData,
-  calculateActivityStreak,
-  calculateDailyNutritionIntake,
-  calculateDailyProgress,
-  calculateNutritionTargets,
-  filterExercises,
-  filterMealsForPlan,
-  getRecommendedExercisesForProfile,
-  getSafetyGuidanceForAge,
-  validateProfileForm,
+  calculateBmi,
+  calculateSessionCalories,
+  cmToFtIn,
+  filterWorkoutsByQueryAndChip,
+  formatClock,
+  ftInToCm,
+  getDateKey,
+  getMonthlyCalendarGrid,
+  getWeeklyGoalProgress,
+  getWorkoutTotals,
+  groupExercisesBySection,
+  kgToLbs,
+  lbsToKg,
+  recommendPlanFromOnboarding,
 } from './fitproLogic';
 
-test('filterExercises separates home and gym and delivers wide Chest & Back variety without pushup stacking', () => {
-  const homeChest = filterExercises(EXERCISES, { mode: 'home', category: 'chest' });
-  const gymChest = filterExercises(EXERCISES, { mode: 'gym', category: 'chest' });
-  const homeBack = filterExercises(EXERCISES, { mode: 'home', category: 'back' });
-  const gymBack = filterExercises(EXERCISES, { mode: 'gym', category: 'back' });
-
-  assert.ok(homeChest.length >= 6, 'Home chest should have at least 6 distinct exercises');
-  assert.ok(gymChest.length >= 7, 'Gym chest should have at least 7 distinct exercises');
-  assert.ok(homeBack.length >= 4, 'Home back should have at least 4 distinct exercises');
-  assert.ok(gymBack.length >= 6, 'Gym back should have at least 6 distinct exercises');
-
-  // Verify two consecutive exercises in Home Chest are not identical pushup family
-  assert.notEqual(
-    homeChest[0].pose.includes('pushup') && homeChest[1].pose.includes('pushup'),
-    true,
-    'First two Home Chest exercises should vary movement patterns rather than repeating pushups'
-  );
-
-  assert.equal(homeChest.some((ex) => ex.id === 'chest-cable-fly'), false);
-  assert.equal(gymChest.some((ex) => ex.id === 'chest-barbell-bench-press'), true);
+const makeEx = (
+  id: string,
+  name: string,
+  section: 'Warm Up' | 'Training' | 'Cool Down',
+  caloriesEstimate: number
+): WorkoutExerciseItem => ({
+  id,
+  name,
+  section,
+  mode: 'reps',
+  reps: 12,
+  figurePose: 'pushups',
+  focusAreas: ['Chest'],
+  instructions: ['Perform with control.'],
+  commonMistakes: [],
+  breathingTips: ['Breathe steadily.'],
+  caloriesEstimate,
 });
 
-test('calculateNutritionTargets computes realistic Mifflin-St Jeor calories & protein for gain vs loss', () => {
-  const gain = calculateNutritionTargets({
-    ageRange: '25_34',
-    gender: 'Male',
-    heightCm: '175',
-    weightKg: '62',
-    fitnessExperience: 'Intermediate',
-    goal: 'gain_weight',
-    bodyType: 'weak_slim',
-  });
-  const loss = calculateNutritionTargets({
-    ageRange: '25_34',
-    gender: 'Male',
-    heightCm: '175',
-    weightKg: '86',
-    fitnessExperience: 'Beginner',
-    goal: 'lose_weight',
-    bodyType: 'heavy',
-  });
-  const youth = calculateNutritionTargets({
-    ageRange: 'under_18',
-    gender: 'Male',
-    heightCm: '165',
-    weightKg: '60',
-    fitnessExperience: 'Beginner',
-    goal: 'lose_weight',
-    bodyType: 'heavy',
-  });
+const FIXTURE_ROUTINES: WorkoutRoutine[] = [
+  {
+    id: 'full_body_shred_day1',
+    title: 'DAY 1',
+    subtitle: 'Full Body Shred',
+    durationMins: 8,
+    level: 'Beginner',
+    bodyFocus: 'Full Body',
+    coverImage: '',
+    exercises: [
+      makeEx('e1', 'Arm Circles', 'Warm Up', 6),
+      makeEx('e2', 'Dynamic Chest', 'Warm Up', 5.5),
+      makeEx('e3', 'Jumping Jacks', 'Warm Up', 9),
+      makeEx('e4', 'Punches', 'Training', 8.5),
+      makeEx('e5', 'Chest Press Pulse', 'Training', 6.2),
+      makeEx('e6', 'Knee Push-ups', 'Training', 8),
+      makeEx('e7', 'Box Push-ups', 'Training', 7.4),
+      makeEx('e8', 'Modified Push-up Hold', 'Training', 7.8),
+      makeEx('e9', 'Side Stretch Left', 'Cool Down', 3.2),
+      makeEx('e10', 'Side Stretch Right', 'Cool Down', 3.2),
+      makeEx('e11', "Child's Pose", 'Cool Down', 2.8),
+    ],
+  },
+  {
+    id: 'six_min_tabata',
+    title: '6 Min Tabata',
+    durationMins: 6,
+    level: 'Intermediate',
+    bodyFocus: 'Full Body',
+    coverImage: '',
+    exercises: [makeEx('t1', 'Mountain Climbers', 'Training', 10)],
+  },
+  {
+    id: 'abs_intermediate',
+    title: 'Abs Intermediate',
+    durationMins: 22,
+    level: 'Intermediate',
+    bodyFocus: 'Abs',
+    coverImage: '',
+    exercises: [makeEx('a1', 'Crunches', 'Training', 7.5)],
+  },
+];
 
-  assert.ok(gain.targetCalories > gain.tdee, 'Gain weight should target surplus above TDEE');
-  assert.ok(gain.targetProteinGrams >= 100);
-  assert.ok(loss.targetCalories < loss.tdee, 'Lose weight should target deficit below TDEE');
-  assert.equal(youth.isYouthProtected, true);
-  assert.equal(youth.targetCalories, youth.tdee, 'Under-18 youth safety disables calorie restriction');
+test('unit conversions between kg/lbs and cm/ft-in stay accurate', () => {
+  const lbs = kgToLbs(70);
+  assert.equal(lbs, 154.3);
+  assert.equal(Math.round(lbsToKg(lbs)), 70);
+
+  const ftIn = cmToFtIn(185);
+  assert.equal(ftIn.feet, 6);
+  assert.equal(ftIn.inches, 1);
+  assert.equal(Math.round(ftInToCm(6, 1)), 185);
 });
 
-test('calculateDailyNutritionIntake aggregates logged meals and scanned/custom foods accurately', () => {
-  const intake = calculateDailyNutritionIntake({
-    selectedMealsBySlot: {
-      breakfast: 'bf-poha',
-      lunch: 'lu-dal-chawal',
-      snack: 'sn-roasted-chana',
-      dinner: 'dn-roti-sabzi',
+test('BMI calculation produces accurate categories and marker percentages', () => {
+  const normal = calculateBmi(68, 175);
+  assert.equal(normal.value, 22.2);
+  assert.equal(normal.category, 'Healthy Weight');
+  assert.ok(normal.markerPercent > 33 && normal.markerPercent < 55);
+
+  const under = calculateBmi(52, 185);
+  assert.equal(under.value, 15.2);
+  assert.equal(under.category, 'Severely Underweight');
+  assert.ok(under.markerPercent < 17);
+
+  const obese = calculateBmi(110, 170);
+  assert.equal(obese.category, 'Obese Class II');
+});
+
+test('onboarding plan recommendation routes user goal and push-up capacity accurately', () => {
+  const sixPack = recommendPlanFromOnboarding({
+    mainGoal: 'lose_weight',
+    pushupLevel: 'intermediate',
+    focusAreas: ['Abs'],
+    weeklyGoalDays: 5,
+  });
+  assert.equal(sixPack.challengeId, 'six_pack_30');
+  assert.equal(sixPack.level, 'Intermediate');
+  assert.equal(sixPack.frequencyLabel, '5 days/week');
+
+  const shred = recommendPlanFromOnboarding({
+    mainGoal: 'keep_fit',
+    pushupLevel: 'beginner',
+    focusAreas: ['Full Body'],
+    weeklyGoalDays: 4,
+  });
+  assert.equal(shred.challengeId, 'full_body_shred');
+  assert.equal(shred.routineId, 'full_body_shred_day1');
+});
+
+test('weekly goal progress respects firstDayOfWeek and computes streak accurately', () => {
+  const ref = new Date(2026, 2, 18); // Wednesday Mar 18, 2026
+  const history: WorkoutHistoryEntry[] = [
+    {
+      id: 'h1',
+      routineId: 'full_body_shred_day1',
+      routineTitle: 'DAY 1',
+      completedAt: new Date(2026, 2, 17).toISOString(),
+      dateKey: getDateKey(new Date(2026, 2, 17)),
+      durationSeconds: 480,
+      exercisesCompleted: 11,
+      caloriesBurned: 72,
     },
-    mealLogs: [
-      {
-        dateKey: '2026-12-02',
-        slot: 'lunch',
-        mealId: 'lu-dal-chawal',
-        mealName: 'Yellow Dal Tadka, Rice & Salad',
-        completed: true,
-      },
-    ],
-    customFoods: [
-      {
-        id: 'cf-1',
-        dateKey: '2026-12-02',
-        slot: 'snack',
-        name: '250ml Toned Milk',
-        calories: 150,
-        proteinGrams: 8,
-        carbsGrams: 12,
-        fatGrams: 7,
-        source: 'photo_scan',
-      },
-    ],
-    mealDb: MEAL_DATABASE,
-    todayKey: '2026-12-02',
-  });
-
-  assert.equal(intake.calories, 470 + 150);
-  assert.equal(intake.proteinGrams, 18 + 8);
-  assert.equal(intake.loggedItemsCount, 2);
-});
-
-test('getRecommendedExercisesForProfile adapts difficulty to Beginner vs Experienced', () => {
-  const beginnerRecs = getRecommendedExercisesForProfile(EXERCISES, 'Beginner', 'home', 4);
-  const expRecs = getRecommendedExercisesForProfile(EXERCISES, 'Experienced', 'gym', 4);
-
-  assert.equal(beginnerRecs.length, 4);
-  assert.ok(beginnerRecs.every((e) => e.difficulty === 'Beginner'));
-  assert.equal(expRecs.length, 4);
-  assert.ok(expRecs.some((e) => e.difficulty === 'Advanced' || e.difficulty === 'Intermediate'));
-});
-
-test('filterMealsForPlan respects food preference, budget tier, and allergies', () => {
-  const vegBudget = filterMealsForPlan(MEAL_DATABASE, {
-    preference: 'vegetarian',
-    budget: 'budget_friendly',
-    allergiesAndAvoid: 'peanut',
-  });
-
-  assert.ok(vegBudget.length > 0);
-  assert.ok(vegBudget.every((m) => m.preference.includes('vegetarian')));
-  assert.ok(vegBudget.every((m) => m.budget.includes('budget_friendly')));
-  assert.equal(vegBudget.some((m) => m.id === 'bf-poha'), false);
-});
-
-test('calculateDailyProgress starts at 0% with no recorded activity and updates accurately', () => {
-  const empty = calculateDailyProgress({
-    workoutLogs: [],
-    mealLogs: [],
-    todayKey: '2026-12-02',
-  });
-  assert.equal(empty.percent, 0);
-
-  const active = calculateDailyProgress({
-    workoutLogs: [
-      {
-        id: 'w1',
-        title: 'Chest',
-        category: 'chest',
-        mode: 'home',
-        completedAt: '2026-12-02T08:00:00Z',
-        dateKey: '2026-12-02',
-        durationSeconds: 420,
-        exercisesCompleted: 4,
-        setsCompleted: 12,
-      },
-    ],
-    mealLogs: [
-      {
-        dateKey: '2026-12-02',
-        slot: 'breakfast',
-        mealId: 'bf-upma',
-        mealName: 'Suji Vegetable Upma',
-        completed: true,
-      },
-      {
-        dateKey: '2026-12-02',
-        slot: 'lunch',
-        mealId: 'lu-dal-chawal',
-        mealName: 'Yellow Dal Tadka, Rice & Salad',
-        completed: true,
-      },
-    ],
-    habitLog: {
-      dateKey: '2026-12-02',
-      hydrationGlasses: 8,
-      sleepHours: 8,
-      routineCompleted: true,
+    {
+      id: 'h2',
+      routineId: 'full_body_shred_day1',
+      routineTitle: 'DAY 2',
+      completedAt: new Date(2026, 2, 18).toISOString(),
+      dateKey: getDateKey(new Date(2026, 2, 18)),
+      durationSeconds: 420,
+      exercisesCompleted: 11,
+      caloriesBurned: 65,
     },
-    todayKey: '2026-12-02',
-  });
-  assert.equal(active.percent, 80);
+  ];
+
+  const progress = getWeeklyGoalProgress(history, 4, 'SUNDAY', ref);
+  assert.equal(progress.weekDays.length, 7);
+  assert.equal(progress.weekDays[0].shortLabel, 'Sun');
+  assert.equal(progress.completedThisWeek, 2);
+  assert.equal(progress.streakDays, 2);
+
+  const totals = getWorkoutTotals(history);
+  assert.equal(totals.workouts, 2);
+  assert.equal(totals.kcal, 137);
+  assert.equal(totals.minutes, 15);
 });
 
-test('calculateActivityStreak & chart builders reflect logged workouts', () => {
-  assert.equal(calculateActivityStreak([], [], '2026-12-02'), 0);
-  const ref = new Date(2026, 11, 2);
-  const weeklyWithLog = buildWeeklyChartData(
-    [
-      {
-        id: 'w1',
-        title: 'Chest',
-        category: 'chest',
-        mode: 'home',
-        completedAt: '2026-12-02T08:00:00Z',
-        dateKey: '2026-12-02',
-        durationSeconds: 600,
-        exercisesCompleted: 4,
-        setsCompleted: 12,
-      },
-    ],
-    ref
-  );
-  assert.equal(weeklyWithLog[6].workouts, 1);
-  const monthly = buildMonthlyChartData([], ref);
-  assert.equal(monthly.length, 4);
+test('workout filtering and grouping match Day 1 Full Body Shred structure', () => {
+  const day1 = FIXTURE_ROUTINES[0];
+  assert.equal(day1.exercises.length, 11);
+
+  const grouped = groupExercisesBySection(day1.exercises);
+  assert.equal(grouped.warmUp.length, 3);
+  assert.equal(grouped.training.length, 5);
+  assert.equal(grouped.coolDown.length, 3);
+
+  const cals = calculateSessionCalories(day1.exercises, 11);
+  assert.ok(cals > 50);
+
+  const shortRoutines = filterWorkoutsByQueryAndChip(FIXTURE_ROUTINES, {
+    chip: '<10 Mins',
+  });
+  assert.ok(shortRoutines.every((r) => r.durationMins < 10));
+
+  const searchMatches = filterWorkoutsByQueryAndChip(FIXTURE_ROUTINES, {
+    query: 'tabata',
+  });
+  assert.equal(searchMatches.length, 1);
+  assert.equal(searchMatches[0].id, 'six_min_tabata');
 });
 
-test('under_18 safety guidance and validateProfileForm', () => {
-  const youth = getSafetyGuidanceForAge('under_18');
-  assert.equal(youth.isYouth, true);
-  const invalid = validateProfileForm({
-    fullName: 'A',
-    username: 'bad name!',
-    heightCm: '40',
-    weightKg: '400',
-  });
-  assert.ok(invalid.fullName && invalid.username && invalid.heightCm && invalid.weightKg);
+test('clock formatting and monthly calendar grid produce deterministic outputs', () => {
+  assert.equal(formatClock(95), '01:35');
+  assert.equal(formatClock(0), '00:00');
+  const grid = getMonthlyCalendarGrid(2026, 2, 'SUNDAY', new Date(2026, 2, 15));
+  assert.equal(grid.length, 42);
+  assert.equal(grid.filter((c) => c.isToday).length, 1);
 });

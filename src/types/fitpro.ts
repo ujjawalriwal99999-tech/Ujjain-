@@ -1,275 +1,254 @@
-export type NavTab = 'home' | 'workout' | 'diet' | 'progress' | 'profile';
+export type NavTab = 'training' | 'discover' | 'diet' | 'report' | 'settings';
 
-export type WorkoutMode = 'home' | 'gym';
+export type GenderChoice = 'Male' | 'Female';
 
-export type CategoryId =
-  | 'chest'
-  | 'back'
-  | 'shoulders'
-  | 'biceps'
-  | 'triceps'
-  | 'legs'
-  | 'abs'
-  | 'cardio'
-  | 'fullbody';
+export type FocusAreaId = 'Full Body' | 'Arm' | 'Chest' | 'Abs' | 'Leg';
 
-export type DifficultyLevel = 'Beginner' | 'Intermediate' | 'Advanced';
+export type MainGoalId = 'lose_weight' | 'build_muscle' | 'keep_fit';
 
-export type EquipmentType =
-  | 'Bodyweight'
-  | 'Dumbbells'
-  | 'Resistance Band'
-  | 'Barbell'
-  | 'Cable Machine'
-  | 'Gym Machine'
-  | 'Bench'
-  | 'Pull-up Bar'
-  | 'Mat';
+export type MotivationId =
+  | 'feel_confident'
+  | 'release_stress'
+  | 'improve_health'
+  | 'boost_energy';
 
-export type PoseKey =
-  | 'pushup'
-  | 'wide_pushup'
-  | 'incline_pushup'
-  | 'decline_pushup'
-  | 'knee_pushup'
-  | 'archer_pushup'
-  | 'bench_press'
-  | 'barbell_bench_press'
-  | 'incline_bench_press'
-  | 'chest_fly'
-  | 'cable_fly'
-  | 'pec_deck'
-  | 'chest_dips'
-  | 'dumbbell_pullover'
-  | 'lat_pulldown'
-  | 'seated_row'
-  | 'dumbbell_row'
-  | 'barbell_row'
-  | 't_bar_row'
-  | 'face_pull'
-  | 'back_extension'
-  | 'deadlift'
-  | 'superman'
-  | 'pullup'
-  | 'shoulder_press'
-  | 'arnold_press'
-  | 'lateral_raise'
-  | 'front_raise'
-  | 'reverse_fly'
-  | 'upright_row'
-  | 'bicep_curl'
-  | 'hammer_curl'
-  | 'concentration_curl'
-  | 'preacher_curl'
-  | 'ez_bar_curl'
-  | 'cable_curl'
-  | 'tricep_pushdown'
-  | 'overhead_extension'
-  | 'skull_crusher'
-  | 'tricep_kickback'
-  | 'close_grip_pushup'
-  | 'bench_dip'
-  | 'squat'
-  | 'barbell_squat'
-  | 'lunge'
-  | 'goblet_squat'
-  | 'leg_press'
-  | 'leg_curl'
-  | 'romanian_deadlift'
-  | 'calf_raise'
-  | 'glute_bridge'
+export type PushupLevel = 'beginner' | 'intermediate' | 'advanced';
+
+export type DiscomfortArea = 'none' | 'knee' | 'lower_back' | 'shoulder';
+
+export type ActivityLevelId =
+  | 'sedentary'
+  | 'lightly_active'
+  | 'moderately_active'
+  | 'very_active';
+
+export type BodyFocusTab =
+  | 'Abs'
+  | 'Arm'
+  | 'Forearm'
+  | 'Chest'
+  | 'Leg'
+  | 'Butt'
+  | 'Shoulder & Back';
+
+export type DifficultyTier = 'Beginner' | 'Intermediate' | 'Advanced';
+
+export type ExerciseFigurePose =
+  | 'arm_circles'
+  | 'dynamic_chest'
+  | 'jumping_jacks'
+  | 'punches'
+  | 'chest_press_pulse'
+  | 'knee_pushups'
+  | 'box_pushups'
+  | 'pushup_hold'
+  | 'side_stretch_left'
+  | 'side_stretch_right'
+  | 'childs_pose'
   | 'plank'
-  | 'crunch'
-  | 'dead_bug'
+  | 'crunches'
   | 'bicycle_crunch'
-  | 'hanging_leg_raise'
+  | 'leg_raises'
   | 'russian_twist'
-  | 'jumping_jack'
-  | 'marching'
+  | 'squats'
+  | 'lunges'
+  | 'pushups'
+  | 'incline_pushups'
+  | 'shoulder_taps'
+  | 'tricep_dips'
+  | 'bicep_curls'
+  | 'cobra_stretch'
   | 'high_knees'
-  | 'brisk_walk'
-  | 'jump_rope'
-  | 'burpee'
-  | 'mountain_climber';
+  | 'mountain_climber'
+  | 'superman';
 
-export interface Exercise {
+export type MuscleGroupKey =
+  | 'Shoulders'
+  | 'Biceps'
+  | 'Triceps'
+  | 'Chest'
+  | 'Abs'
+  | 'Back'
+  | 'Legs'
+  | 'Glutes'
+  | 'Forearms'
+  | 'Full Body';
+
+export interface WorkoutExerciseItem {
   id: string;
   name: string;
-  category: CategoryId;
-  modes: WorkoutMode[];
-  targetMuscle: string;
-  difficulty: DifficultyLevel;
-  equipment: EquipmentType[];
-  sets: number;
-  repsLabel: string;
-  repsCount: number;
-  isTimed?: boolean;
+  section: 'Warm Up' | 'Training' | 'Cool Down';
+  mode: 'reps' | 'time';
+  reps?: number;
   durationSeconds?: number;
-  restSeconds: number;
-  shortInstruction: string;
-  steps: string[];
-  safetyGuidance: string;
-  easierAlternative: string;
-  pose: PoseKey;
+  figurePose: ExerciseFigurePose;
+  focusAreas: MuscleGroupKey[];
+  instructions: string[];
+  commonMistakes: { title: string; detail: string }[];
+  breathingTips: string[];
+  caloriesEstimate: number;
 }
 
-export interface WorkoutCategory {
-  id: CategoryId;
+export interface WorkoutRoutine {
+  id: string;
+  title: string;
+  subtitle?: string;
+  durationMins: number;
+  level: DifficultyTier;
+  bodyFocus: BodyFocusTab | 'Full Body' | 'Stretch';
+  goalTag?: MainGoalId;
+  hasEquipment?: boolean;
+  isWarmupOrStretch?: boolean;
+  coverImage: string;
+  exercises: WorkoutExerciseItem[];
+}
+
+export interface ChallengePlan {
+  id: string;
+  badge: string;
   title: string;
   description: string;
-  pose: PoseKey;
+  totalDays: number;
+  dailyTimeLabel: string;
+  level: DifficultyTier;
+  targetArea: string;
+  equipmentLabel: string;
+  gradientClass: string;
+  coverImage: string;
+  routineId: string;
 }
 
-export interface WorkoutLog {
+export interface WeightLogEntry {
   id: string;
-  title: string;
-  category: CategoryId | 'custom';
-  mode: WorkoutMode;
-  completedAt: string; // ISO timestamp
-  dateKey: string; // YYYY-MM-DD
+  dateKey: string;
+  weightKg: number;
+}
+
+export interface WorkoutHistoryEntry {
+  id: string;
+  routineId: string;
+  routineTitle: string;
+  challengeId?: string;
+  dayNumber?: number;
+  completedAt: string;
+  dateKey: string;
   durationSeconds: number;
   exercisesCompleted: number;
-  setsCompleted: number;
+  caloriesBurned: number;
+  feeling?: 'too_hard' | 'just_right' | 'too_easy';
 }
 
-export type FoodPreference = 'vegetarian' | 'eggetarian' | 'non_vegetarian';
-export type BudgetTier = 'budget_friendly' | 'moderate_budget' | 'flexible_budget';
-export type MealSlot = 'breakfast' | 'lunch' | 'snack' | 'dinner';
-export type MealPhotoCategory =
-  | 'dal_chawal'
-  | 'roti_sabzi'
-  | 'poha_breakfast'
-  | 'chana_snack'
-  | 'thali';
+export interface WorkoutPlayerSettings {
+  musicEnabled: boolean;
+  selectedTrackId: string;
+  musicVolume: number;
+  voiceEnabled: boolean;
+  sfxEnabled: boolean;
+  repsOrTimeMode: 'Reps' | 'Time';
+  restSeconds: number;
+  prepSeconds: number;
+}
 
-export interface MealItem {
+export interface UserSettingsProfile {
+  onboardingCompleted: boolean;
+  gender: GenderChoice;
+  focusAreas: FocusAreaId[];
+  mainGoal: MainGoalId;
+  motivations: MotivationId[];
+  pushupLevel: PushupLevel;
+  discomforts: DiscomfortArea[];
+  activityLevel: ActivityLevelId;
+  weeklyGoalDays: number;
+  firstDayOfWeek: 'SUNDAY' | 'MONDAY' | 'SATURDAY';
+  weightKg: number;
+  heightCm: number;
+  weightUnit: 'kg' | 'lbs';
+  heightUnit: 'cm' | 'ft';
+  activeChallengeId: string;
+  syncHealthConnect: boolean;
+  language: 'Default' | 'Hinglish';
+  remindersTime: string;
+}
+
+export type MealtimeType = 'Breakfast' | 'Lunch' | 'Dinner' | 'Snack';
+
+export type DietGoalTag = 'High Protein' | 'Fat Loss' | 'Muscle Gain' | 'Balanced' | 'Quick';
+
+export interface IngredientSwapOption {
+  name: string;
+  note: string;
+  caloriesDelta: number;
+  proteinDelta: number;
+}
+
+export interface DietIngredient {
   id: string;
   name: string;
-  slot: MealSlot;
-  preference: FoodPreference[];
-  budget: BudgetTier[];
-  photoCategory: MealPhotoCategory;
+  amount: string;
   calories: number;
-  ingredients: string[];
-  prepSteps: string[];
-  prepTimeMinutes: number;
-  estimatedMacros: {
-    proteinGrams: number;
-    carbsGrams: number;
-    fatGrams: number;
-    fiberGrams: number;
-    note: string;
-  };
-  summary: string;
+  swaps?: IngredientSwapOption[];
 }
 
-export interface DietSettings {
-  setupCompleted: boolean;
-  preference: FoodPreference;
-  budget: BudgetTier;
-  availableAtHome: string[];
-  allergiesAndAvoid: string;
-  mealTiming: {
-    breakfast: string;
-    lunch: string;
-    snack: string;
-    dinner: string;
-  };
-}
-
-export interface MealLogEntry {
-  dateKey: string;
-  slot: MealSlot;
-  mealId: string;
-  mealName: string;
-  completed: boolean;
-  completedAt?: string;
-}
-
-export interface CustomFoodEntry {
+export interface DietRecipe {
   id: string;
-  dateKey: string;
-  slot: MealSlot;
-  name: string;
-  calories?: number;
-  proteinGrams?: number;
-  carbsGrams?: number;
-  fatGrams?: number;
-  portionDescription?: string;
-  source?: 'manual' | 'photo_scan' | 'text_scan';
-  notes?: string;
+  title: string;
+  mealtime: MealtimeType;
+  goalTag: DietGoalTag;
+  durationMins: number;
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  fiberG: number;
+  rating: number;
+  ratingCount: string;
+  isVegetarian: boolean;
+  coverImage?: string;
+  dishStyle: 'pasta' | 'toast' | 'fish' | 'bowl' | 'salad' | 'wrap' | 'oats' | 'shake';
+  accentGradient: string;
+  cookware: string[];
+  ingredients: DietIngredient[];
+  instructions: string[];
 }
 
-export interface AnalyzedFoodNutrition {
-  foodName: string;
-  portionDescription: string;
+export interface LoggedMealEntry {
+  id: string;
+  recipeId: string;
+  title: string;
+  mealtime: MealtimeType;
+  dateKey: string;
   calories: number;
-  proteinGrams: number;
-  carbsGrams: number;
-  fatGrams: number;
-  fiberGrams: number;
-  itemsBreakdown: string[];
-  nutritionNote: string;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  loggedAt: string;
+}
+
+export interface MealPlanEntry {
+  id: string;
+  recipeId: string;
+  mealtime: MealtimeType;
 }
 
 export interface GroceryItem {
   id: string;
   name: string;
+  amount: string;
+  category: string;
   checked: boolean;
 }
 
-export interface DailyHabitLog {
-  dateKey: string;
-  hydrationGlasses: number; // target 8
-  sleepHours: number; // target 7.5-8
-  routineCompleted: boolean;
-}
-
-export type AgeRange = 'under_18' | '18_24' | '25_34' | '35_44' | '45_plus';
-export type FitnessExperience = 'Beginner' | 'Intermediate' | 'Experienced';
-export type FitnessGoal = 'lose_weight' | 'gain_weight' | 'stay_fit';
-export type BodyType = 'weak_slim' | 'fit' | 'heavy';
-
-export interface UserProfile {
-  onboardingCompleted: boolean;
-  fullName: string;
-  username: string;
-  bio: string;
-  photoDataUrl: string | null;
-  ageRange: AgeRange;
-  gender: 'Male' | 'Female' | 'Non-binary' | 'Prefer not to say';
-  bodyType: BodyType;
-  goal: FitnessGoal;
-  heightCm: string;
-  weightKg: string;
-  fitnessExperience: FitnessExperience;
-  preferredLocation: WorkoutMode;
-  availableEquipment: EquipmentType[];
-  preferredWorkoutTime: string;
-  foodDislikes: string;
-  language: 'English' | 'Hindi (Roman)';
-  units: 'Metric (kg / cm)' | 'Imperial (lb / ft)';
-  remindersEnabled: boolean;
-  workoutReminderTime: string;
-  mealRemindersEnabled: boolean;
-  hydrationRemindersEnabled: boolean;
-  profilePrivate: boolean;
-}
-
 export interface AppState {
-  profile: UserProfile;
-  dietSettings: DietSettings;
-  selectedMealsBySlot: Record<MealSlot, string>;
-  mealLogs: MealLogEntry[];
-  customFoods: CustomFoodEntry[];
-  groceryList: GroceryItem[];
-  workoutLogs: WorkoutLog[];
-  habitLogs: Record<string, DailyHabitLog>;
+  profile: UserSettingsProfile;
+  playerSettings: WorkoutPlayerSettings;
+  history: WorkoutHistoryEntry[];
+  weightLogs: WeightLogEntry[];
+  completedChallengeDays: Record<string, number[]>;
+  customRoutines: WorkoutRoutine[];
+  dailyCalorieTarget: number;
+  favoriteRecipeIds: string[];
+  loggedMeals: LoggedMealEntry[];
+  mealPlan: MealPlanEntry[];
+  groceries: GroceryItem[];
 }
 
-export interface BoomNotification {
-  id: string;
-  title: string;
-  subtitle: string;
-  highlight: string;
-}

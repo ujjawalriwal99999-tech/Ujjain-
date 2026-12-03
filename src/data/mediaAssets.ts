@@ -1,129 +1,94 @@
-import { CategoryId, MealPhotoCategory, PoseKey } from '../types/fitpro';
+import { ExerciseFigurePose } from '../types/fitpro';
 
-export const BRAND_ASSETS = {
-  logo: '/fitpro-logo.svg',
-  goodMorningPoster: '/src/assets/images/good_morning_poster_1796275323838.jpg',
-  chestPushupRed: '/src/assets/images/chest_pushup_red_1796275324334.jpg',
-  benchPressRed: '/src/assets/images/bench_press_red_1796276780347.jpg',
-  backWorkoutRed: '/src/assets/images/back_workout_red_1796275324480.jpg',
-  bicepShoulderRed: '/src/assets/images/bicep_shoulder_red_1796276780665.jpg',
-  legsSquatRed: '/src/assets/images/legs_squat_red_1796275324561.jpg',
-  desiThaliMeal: '/src/assets/images/desi_thali_meal_1796275325120.jpg',
-  dalChawalBowl: '/src/assets/images/dal_chawal_bowl_1796276778620.jpg',
-  rotiSabziPlate: '/src/assets/images/roti_sabzi_plate_1796276778194.jpg',
-  pohaBreakfastBowl: '/src/assets/images/poha_breakfast_bowl_1796276779293.jpg',
-  roastedChanaSnack: '/src/assets/images/roasted_chana_snack_1796276778818.jpg',
+import maleAthleteStanding from '../assets/images/male_athlete_standing_white_1796306174526.jpg';
+import femaleAthleteStanding from '../assets/images/female_athlete_standing_white_1796306174099.jpg';
+import shreddedTrainerBanner from '../assets/images/shredded_trainer_banner_1796306174348.jpg';
+import absWorkoutDark from '../assets/images/abs_workout_dark_1796306177513.jpg';
+import goalLoseWeightScale from '../assets/images/goal_lose_weight_scale_1796306176150.jpg';
+import stretchingMorningFit from '../assets/images/stretching_morning_fit_1796306178835.jpg';
+
+import benchPressRed from '../assets/images/bench_press_red_1796276780347.jpg';
+import backWorkoutRed from '../assets/images/back_workout_red_1796275324480.jpg';
+import bicepShoulderRed from '../assets/images/bicep_shoulder_red_1796276780665.jpg';
+import chestPushupRed from '../assets/images/chest_pushup_red_1796275324334.jpg';
+import legsSquatRed from '../assets/images/legs_squat_red_1796275324561.jpg';
+import goodMorningPoster from '../assets/images/good_morning_poster_1796275323838.jpg';
+
+import bannerDumbbellAthlete from '../assets/images/banner_dumbbell_athlete_1796307544744.jpg';
+import bannerCalisthenicsAthlete from '../assets/images/banner_calisthenics_athlete_1796307544522.jpg';
+import bannerCoupleActive from '../assets/images/banner_couple_active_1796307544742.jpg';
+import demoPushupStudio from '../assets/images/demo_pushup_studio_1796307544788.jpg';
+import demoJumpingJackStudio from '../assets/images/demo_jumping_jack_studio_1796307543906.jpg';
+import demoCoreCrunchStudio from '../assets/images/demo_core_crunch_studio_1796307545727.jpg';
+import demoSquatStudio from '../assets/images/demo_squat_studio_1796307570037.jpg';
+import demoArmPunchesStudio from '../assets/images/demo_arm_punches_studio_1796307570373.jpg';
+import demoStretchFloorStudio from '../assets/images/demo_stretch_floor_studio_1796307570304.jpg';
+import trainerCoachAvatar from '../assets/images/trainer_coach_avatar_1796307570822.jpg';
+
+import demoArmCirclesStudio from '../assets/images/demo_arm_circles_studio_1796309118911.jpg';
+import demoPlankStudio from '../assets/images/demo_plank_studio_1796309119850.jpg';
+import dietCherryTomatoPasta from '../assets/images/diet_cherry_tomato_pasta_1796309119671.jpg';
+import dietAvocadoEggToast from '../assets/images/diet_avocado_egg_toast_1796309119469.jpg';
+import dietCrispyLemonFish from '../assets/images/diet_crispy_lemon_fish_1796309120639.jpg';
+import dietProteinRiceBowl from '../assets/images/diet_protein_rice_bowl_1796309121063.jpg';
+
+export const APP_IMAGES = {
+  maleAthleteStanding,
+  femaleAthleteStanding,
+  shreddedTrainerBanner,
+  absWorkoutDark,
+  goalLoseWeightScale,
+  stretchingMorningFit,
+  benchPressRed,
+  backWorkoutRed,
+  bicepShoulderRed,
+  chestPushupRed,
+  legsSquatRed,
+  goodMorningPoster,
+  bannerDumbbellAthlete,
+  bannerCalisthenicsAthlete,
+  bannerCoupleActive,
+  demoPushupStudio,
+  demoJumpingJackStudio,
+  demoCoreCrunchStudio,
+  demoSquatStudio,
+  demoArmPunchesStudio,
+  demoStretchFloorStudio,
+  trainerCoachAvatar,
+  demoArmCirclesStudio,
+  demoPlankStudio,
+  dietCherryTomatoPasta,
+  dietAvocadoEggToast,
+  dietCrispyLemonFish,
+  dietProteinRiceBowl,
 };
 
-export function getCategoryPosterUrl(category: CategoryId): string {
-  switch (category) {
-    case 'chest':
-      return BRAND_ASSETS.benchPressRed;
-    case 'back':
-      return BRAND_ASSETS.backWorkoutRed;
-    case 'shoulders':
-    case 'biceps':
-    case 'triceps':
-      return BRAND_ASSETS.bicepShoulderRed;
-    case 'legs':
-    case 'cardio':
-      return BRAND_ASSETS.legsSquatRed;
-    case 'abs':
-      return BRAND_ASSETS.chestPushupRed;
-    case 'fullbody':
-      return BRAND_ASSETS.goodMorningPoster;
-  }
-}
-
-export function getExercisePhotoUrl(pose: PoseKey): string {
-  switch (pose) {
-    case 'bench_press':
-    case 'barbell_bench_press':
-    case 'incline_bench_press':
-    case 'chest_fly':
-    case 'cable_fly':
-    case 'pec_deck':
-    case 'dumbbell_pullover':
-    case 'skull_crusher':
-      return BRAND_ASSETS.benchPressRed;
-
-    case 'pushup':
-    case 'wide_pushup':
-    case 'incline_pushup':
-    case 'decline_pushup':
-    case 'knee_pushup':
-    case 'archer_pushup':
-    case 'chest_dips':
-    case 'close_grip_pushup':
-    case 'bench_dip':
-    case 'plank':
-    case 'crunch':
-    case 'dead_bug':
-    case 'bicycle_crunch':
-    case 'hanging_leg_raise':
-    case 'russian_twist':
-    case 'burpee':
-    case 'mountain_climber':
-      return BRAND_ASSETS.chestPushupRed;
-
-    case 'lat_pulldown':
-    case 'seated_row':
-    case 'dumbbell_row':
-    case 'barbell_row':
-    case 't_bar_row':
-    case 'face_pull':
-    case 'back_extension':
-    case 'deadlift':
-    case 'superman':
-    case 'pullup':
-      return BRAND_ASSETS.backWorkoutRed;
-
-    case 'shoulder_press':
-    case 'arnold_press':
-    case 'lateral_raise':
-    case 'front_raise':
-    case 'reverse_fly':
-    case 'upright_row':
-    case 'bicep_curl':
-    case 'hammer_curl':
-    case 'concentration_curl':
-    case 'preacher_curl':
-    case 'ez_bar_curl':
-    case 'cable_curl':
-    case 'tricep_pushdown':
-    case 'overhead_extension':
-    case 'tricep_kickback':
-      return BRAND_ASSETS.bicepShoulderRed;
-
-    case 'squat':
-    case 'barbell_squat':
-    case 'lunge':
-    case 'goblet_squat':
-    case 'leg_press':
-    case 'leg_curl':
-    case 'romanian_deadlift':
-    case 'calf_raise':
-    case 'glute_bridge':
-    case 'jumping_jack':
-    case 'marching':
-    case 'high_knees':
-    case 'brisk_walk':
-    case 'jump_rope':
-      return BRAND_ASSETS.legsSquatRed;
-  }
-}
-
-export function getMealPhotoUrl(category: MealPhotoCategory): string {
-  switch (category) {
-    case 'dal_chawal':
-      return BRAND_ASSETS.dalChawalBowl;
-    case 'roti_sabzi':
-      return BRAND_ASSETS.rotiSabziPlate;
-    case 'poha_breakfast':
-      return BRAND_ASSETS.pohaBreakfastBowl;
-    case 'chana_snack':
-      return BRAND_ASSETS.roastedChanaSnack;
-    case 'thali':
-      return BRAND_ASSETS.desiThaliMeal;
-  }
-}
+export const POSE_DEMO_IMAGES: Record<ExerciseFigurePose, string> = {
+  arm_circles: demoArmCirclesStudio,
+  dynamic_chest: demoArmCirclesStudio,
+  jumping_jacks: demoJumpingJackStudio,
+  punches: demoArmPunchesStudio,
+  chest_press_pulse: demoArmCirclesStudio,
+  knee_pushups: demoPushupStudio,
+  box_pushups: demoPushupStudio,
+  pushup_hold: demoPlankStudio,
+  side_stretch_left: demoStretchFloorStudio,
+  side_stretch_right: demoStretchFloorStudio,
+  childs_pose: demoStretchFloorStudio,
+  plank: demoPlankStudio,
+  crunches: demoCoreCrunchStudio,
+  bicycle_crunch: demoCoreCrunchStudio,
+  leg_raises: demoCoreCrunchStudio,
+  russian_twist: demoCoreCrunchStudio,
+  squats: demoSquatStudio,
+  lunges: legsSquatRed,
+  pushups: demoPushupStudio,
+  incline_pushups: chestPushupRed,
+  shoulder_taps: demoPushupStudio,
+  tricep_dips: demoStretchFloorStudio,
+  bicep_curls: bicepShoulderRed,
+  cobra_stretch: demoStretchFloorStudio,
+  high_knees: demoJumpingJackStudio,
+  mountain_climber: demoPlankStudio,
+  superman: demoPlankStudio,
+};

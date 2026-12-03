@@ -1,68 +1,108 @@
-import { MEAL_DATABASE } from '../data/meals';
-import { AppState, DietSettings, UserProfile } from '../types/fitpro';
-import { pickDefaultMealsForSettings } from './fitproLogic';
+import {
+  AppState,
+  UserSettingsProfile,
+  WorkoutPlayerSettings,
+} from '../types/fitpro';
+import { getDateKey } from './fitproLogic';
 
-const STORAGE_KEY = 'fitpro_app_state_v2';
+const STORAGE_KEY = 'fitpro_home_workout_red_v1';
 
-export const DEFAULT_PROFILE: UserProfile = {
+export const DEFAULT_USER_PROFILE: UserSettingsProfile = {
   onboardingCompleted: false,
-  fullName: 'Aarav Mehta',
-  username: 'aarav.moves',
-  bio: 'Building steady daily habits — strength, mobility, and home-cooked Indian meals.',
-  photoDataUrl: null,
-  ageRange: '25_34',
   gender: 'Male',
-  bodyType: 'fit',
-  goal: 'stay_fit',
-  heightCm: '172',
-  weightKg: '68',
-  fitnessExperience: 'Beginner',
-  preferredLocation: 'home',
-  availableEquipment: ['Bodyweight', 'Dumbbells', 'Mat'],
-  preferredWorkoutTime: 'Morning (7:00 AM)',
-  foodDislikes: '',
-  language: 'English',
-  units: 'Metric (kg / cm)',
-  remindersEnabled: true,
-  workoutReminderTime: '07:00',
-  mealRemindersEnabled: true,
-  hydrationRemindersEnabled: true,
-  profilePrivate: true,
+  focusAreas: ['Full Body', 'Chest', 'Abs'],
+  mainGoal: 'build_muscle',
+  motivations: ['feel_confident', 'improve_health'],
+  pushupLevel: 'beginner',
+  discomforts: ['none'],
+  activityLevel: 'lightly_active',
+  weeklyGoalDays: 4,
+  firstDayOfWeek: 'SUNDAY',
+  weightKg: 68.5,
+  heightCm: 178,
+  weightUnit: 'kg',
+  heightUnit: 'cm',
+  activeChallengeId: 'full_body_shred',
+  syncHealthConnect: false,
+  language: 'Default',
+  remindersTime: '07:30',
 };
 
-export const DEFAULT_DIET_SETTINGS: DietSettings = {
-  setupCompleted: true,
-  preference: 'vegetarian',
-  budget: 'budget_friendly',
-  availableAtHome: ['Atta (Wheat)', 'Dal', 'Rice', 'Curd', 'Peanuts', 'Seasonal Veg'],
-  allergiesAndAvoid: '',
-  mealTiming: {
-    breakfast: '08:00',
-    lunch: '13:00',
-    snack: '17:00',
-    dinner: '20:00',
-  },
+export const DEFAULT_PLAYER_SETTINGS: WorkoutPlayerSettings = {
+  musicEnabled: true,
+  selectedTrackId: 'improve-bintu-pabra',
+  musicVolume: 0.72,
+  voiceEnabled: true,
+  sfxEnabled: true,
+  repsOrTimeMode: 'Reps',
+  restSeconds: 15,
+  prepSeconds: 15,
 };
 
 export function createInitialAppState(): AppState {
+  const today = new Date();
+  const todayKey = getDateKey(today);
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
+  const threeDaysAgo = new Date(today);
+  threeDaysAgo.setDate(today.getDate() - 3);
+
   return {
-    profile: DEFAULT_PROFILE,
-    dietSettings: DEFAULT_DIET_SETTINGS,
-    selectedMealsBySlot: pickDefaultMealsForSettings(
-      MEAL_DATABASE,
-      DEFAULT_DIET_SETTINGS,
-      DEFAULT_PROFILE.goal
-    ),
-    mealLogs: [],
-    customFoods: [],
-    groceryList: [
-      { id: 'gr-1', name: 'Poha (Flattened Rice)', checked: false },
-      { id: 'gr-2', name: 'Yellow Moong & Toor Dal', checked: false },
-      { id: 'gr-3', name: 'Roasted Chana & Moong Sprouts', checked: false },
-      { id: 'gr-4', name: 'Whole Wheat Atta & Fresh Curd', checked: false },
+    profile: DEFAULT_USER_PROFILE,
+    playerSettings: DEFAULT_PLAYER_SETTINGS,
+    history: [
+      {
+        id: 'seed-1',
+        routineId: 'full_body_shred_day1',
+        routineTitle: 'Full Body Shred',
+        challengeId: 'full_body_shred',
+        dayNumber: 1,
+        completedAt: yesterday.toISOString(),
+        dateKey: getDateKey(yesterday),
+        durationSeconds: 480,
+        exercisesCompleted: 11,
+        caloriesBurned: 67.3,
+        feeling: 'just_right',
+      },
     ],
-    workoutLogs: [],
-    habitLogs: {},
+    weightLogs: [
+      { id: 'wl-1', dateKey: getDateKey(threeDaysAgo), weightKg: 69.2 },
+      { id: 'wl-2', dateKey: getDateKey(yesterday), weightKg: 68.8 },
+      { id: 'wl-3', dateKey: todayKey, weightKg: 68.5 },
+    ],
+    completedChallengeDays: {
+      full_body_shred: [1],
+    },
+    customRoutines: [],
+    dailyCalorieTarget: 2200,
+    favoriteRecipeIds: ['cherry_tomato_pasta', 'avocado_egg_toast', 'paneer_tikka_protein_bowl'],
+    loggedMeals: [
+      {
+        id: 'lm-seed-1',
+        recipeId: 'avocado_egg_toast',
+        title: 'Avocado Egg Toast',
+        mealtime: 'Breakfast',
+        dateKey: todayKey,
+        calories: 390,
+        proteinG: 23,
+        carbsG: 31,
+        fatG: 19,
+        loggedAt: today.toISOString(),
+      },
+    ],
+    mealPlan: [
+      { id: 'mp-1', recipeId: 'avocado_egg_toast', mealtime: 'Breakfast' },
+      { id: 'mp-2', recipeId: 'spiced_chicken_brown_rice', mealtime: 'Lunch' },
+      { id: 'mp-3', recipeId: 'cherry_tomato_pasta', mealtime: 'Dinner' },
+      { id: 'mp-4', recipeId: 'banana_peanut_shake', mealtime: 'Snack' },
+    ],
+    groceries: [
+      { id: 'gr-1', name: 'Multigrain sourdough toast', amount: '1 loaf', category: 'Breakfast', checked: false },
+      { id: 'gr-2', name: 'Farm eggs', amount: '12 pcs', category: 'Breakfast', checked: true },
+      { id: 'gr-3', name: 'Chicken breast / Low-fat paneer', amount: '500 g', category: 'Lunch', checked: false },
+      { id: 'gr-4', name: 'Sweet cherry tomatoes', amount: '250 g', category: 'Dinner', checked: false },
+      { id: 'gr-5', name: 'Rolled oats & whey protein', amount: '1 pack', category: 'Snack', checked: false },
+    ],
   };
 }
 
@@ -75,23 +115,26 @@ export function loadAppState(): AppState {
     const parsed = JSON.parse(raw) as Partial<AppState>;
     return {
       profile: { ...fallback.profile, ...(parsed.profile ?? {}) },
-      dietSettings: {
-        ...fallback.dietSettings,
-        ...(parsed.dietSettings ?? {}),
-        mealTiming: {
-          ...fallback.dietSettings.mealTiming,
-          ...(parsed.dietSettings?.mealTiming ?? {}),
-        },
-      },
-      selectedMealsBySlot: {
-        ...fallback.selectedMealsBySlot,
-        ...(parsed.selectedMealsBySlot ?? {}),
-      },
-      mealLogs: Array.isArray(parsed.mealLogs) ? parsed.mealLogs : [],
-      customFoods: Array.isArray(parsed.customFoods) ? parsed.customFoods : [],
-      groceryList: Array.isArray(parsed.groceryList) ? parsed.groceryList : fallback.groceryList,
-      workoutLogs: Array.isArray(parsed.workoutLogs) ? parsed.workoutLogs : [],
-      habitLogs: parsed.habitLogs && typeof parsed.habitLogs === 'object' ? parsed.habitLogs : {},
+      playerSettings: { ...fallback.playerSettings, ...(parsed.playerSettings ?? {}) },
+      history: Array.isArray(parsed.history) ? parsed.history : fallback.history,
+      weightLogs: Array.isArray(parsed.weightLogs) ? parsed.weightLogs : fallback.weightLogs,
+      completedChallengeDays:
+        parsed.completedChallengeDays && typeof parsed.completedChallengeDays === 'object'
+          ? parsed.completedChallengeDays
+          : fallback.completedChallengeDays,
+      customRoutines: Array.isArray(parsed.customRoutines) ? parsed.customRoutines : [],
+      dailyCalorieTarget:
+        typeof parsed.dailyCalorieTarget === 'number'
+          ? parsed.dailyCalorieTarget
+          : fallback.dailyCalorieTarget,
+      favoriteRecipeIds: Array.isArray(parsed.favoriteRecipeIds)
+        ? parsed.favoriteRecipeIds
+        : fallback.favoriteRecipeIds,
+      loggedMeals: Array.isArray(parsed.loggedMeals)
+        ? parsed.loggedMeals
+        : fallback.loggedMeals,
+      mealPlan: Array.isArray(parsed.mealPlan) ? parsed.mealPlan : fallback.mealPlan,
+      groceries: Array.isArray(parsed.groceries) ? parsed.groceries : fallback.groceries,
     };
   } catch {
     return fallback;
@@ -103,7 +146,7 @@ export function saveAppState(state: AppState): void {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
-    // Ignore storage quota issues
+    // Ignore storage quota errors
   }
 }
 

@@ -1,451 +1,316 @@
-import { useEffect, useState } from 'react';
-import { BoomPopup } from './components/BoomPopup';
+import React, { useEffect, useState } from 'react';
+import { ActiveWorkoutPlayer } from './components/ActiveWorkoutPlayer';
 import { BottomNav } from './components/BottomNav';
-import { DietView } from './components/DietView';
-import { HomeView } from './components/HomeView';
-import { OnboardingWizard } from './components/OnboardingWizard';
-import { ProfileView } from './components/ProfileView';
-import { ProgressView } from './components/ProgressView';
-import { WorkoutPlayer } from './components/WorkoutPlayer';
-import { WorkoutView } from './components/WorkoutView';
-import { MEAL_DATABASE } from './data/meals';
+import { DietTab } from './components/DietTab';
+import { DiscoverTab } from './components/DiscoverTab';
+import { OnboardingFlow } from './components/OnboardingFlow';
+import { ReportTab } from './components/ReportTab';
+import { SettingsTab } from './components/SettingsTab';
+import { TrainingTab } from './components/TrainingTab';
+import { WorkoutPreviewModal } from './components/WorkoutPreviewModal';
+import { WORKOUT_ROUTINES } from './data/workoutsCatalog';
 import {
   AppState,
-  BoomNotification,
-  CategoryId,
-  CustomFoodEntry,
-  DietSettings,
-  Exercise,
-  FoodPreference,
-  MealItem,
-  MealSlot,
   NavTab,
-  UserProfile,
-  WorkoutLog,
-  WorkoutMode,
+  WorkoutExerciseItem,
+  WorkoutHistoryEntry,
+  WorkoutRoutine,
 } from './types/fitpro';
-import {
-  calculateNutritionTargets,
-  formatDuration,
-  getDateKey,
-  pickDefaultMealsForSettings,
-} from './utils/fitproLogic';
+import { getDailyNutritionSummary } from './utils/dietLogic';
+import { getDateKey } from './utils/fitproLogic';
 import { clearAppState, loadAppState, saveAppState } from './utils/storage';
 
-interface ActiveWorkoutSession {
-  exercises: Exercise[];
-  title: string;
-  category: CategoryId | 'custom';
-  mode: WorkoutMode;
+interface ActiveSessionContext {
+  routine: WorkoutRoutine;
+  exercises: WorkoutExerciseItem[];
+  challengeId?: string;
+  dayNumber?: number;
 }
 
-export default function App() {
-  const [state, setState] = useState<AppState>(() => loadAppState());
-  const [activeTab, setActiveTab] = useState<NavTab>('home');
-  const [activeSession, setActiveSession] = useState<ActiveWorkoutSession | null>(null);
-  const [boomPopup, setBoomPopup] = useState<BoomNotification | null>(null);
-  const [reopenOnboarding, setReopenOnboarding] = useState(false);
+export function App() {
+  const [appState, setAppState] = useState<AppState>(() => loadAppState());
+  const [activeTab, setActiveTab] = useState<NavTab>('training');
 
-  const isAutostart =
-    typeof window !== 'undefined' &&
-    new URLSearchParams(window.location.search).get('autostart') === '1';
+  const [previewContext, setPreviewContext] = useState<{
+    routine: WorkoutRoutine;
+    challengeId?: string;
+    dayNumber?: number;
+  } | null>(null);
+
+  const [activeSession, setActiveSession] = useState<ActiveSessionContext | null>(null);
+
+  // Support ?autostart=1 URL parameter for rapid preview/testing straight to Training dashboard
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('autostart') === '1' && !appState.profile.onboardingCompleted) {
+      setAppState((prev) => ({
+        ...prev,
+        profile: { ...prev.profile, onboardingCompleted: true },
+      }));
+    }
+  }, [appState.profile.onboardingCompleted]);
 
   useEffect(() => {
-    saveAppState(state);
-  }, [state]);
+    saveAppState(appState);
+  }, [appState]);
 
-  const showBoom = (title: string, subtitle: string, highlight: string) => {
-    setBoomPopup({
-      id: `boom-${Date.now()}`,
-      title,
-      subtitle,
-      highlight,
-    });
-  };
-
-  const handleCompleteOnboarding = (profile: UserProfile, dietPreference: FoodPreference) => {
-    const updatedDiet: DietSettings = {
-      ...state.dietSettings,
-      preference: dietPreference,
-    };
-    const nextDefaults = pickDefaultMealsForSettings(MEAL_DATABASE, updatedDiet, profile.goal);
-    const targets = calculateNutritionTargets(profile);
-
-    setState((prev) => ({
-      ...prev,
-      profile,
-      dietSettings: updatedDiet,
-      selectedMealsBySlot: nextDefaults,
-    }));
-    setReopenOnboarding(false);
-    setActiveTab('home');
-    showBoom(
-      'Plan Ready!',
-      `Personalized ${profile.fitnessExperience} plan for ${targets.goalLabel} is locked in.`,
-      `${targets.targetCalories} kcal · ${targets.targetProteinGrams}g Protein / day`
-    );
-  };
-
-  const handleSkipOnboarding = () => {
-    setState((prev) => ({
-      ...prev,
-      profile: {
-        ...prev.profile,
-        onboardingCompleted: true,
-      },
-    }));
-    setReopenOnboarding(false);
-  };
-
-  const handleStartWorkout = (
-    exercises: Exercise[],
-    title: string,
-    category: CategoryId | 'custom'
+  const handleOpenRoutine = (
+    routine: WorkoutRoutine,
+    challengeId?: string,
+    dayNumber?: number
   ) => {
-    if (exercises.length === 0) return;
+    setPreviewContext({ routine, challengeId, dayNumber });
+  };
+
+  const handleStartSession = (exercises: WorkoutExerciseItem[]) => {
+    if (!previewContext) return;
     setActiveSession({
+      routine: previewContext.routine,
       exercises,
-      title,
-      category,
-      mode: state.profile.preferredLocation,
+      challengeId: previewContext.challengeId,
+      dayNumber: previewContext.dayNumber,
     });
+    setPreviewContext(null);
   };
 
-  const handleCompleteWorkout = (log: WorkoutLog) => {
-    setState((prev) => ({
-      ...prev,
-      workoutLogs: [log, ...prev.workoutLogs],
-    }));
-    showBoom(
-      'Workout Crushed!',
-      `You completed ${log.title} with ${log.exercisesCompleted} exercises.`,
-      `+${log.setsCompleted} sets · ${formatDuration(log.durationSeconds)}`
-    );
-  };
-
-  const handleUpdateProfile = (profile: UserProfile) => {
-    setState((prev) => ({
-      ...prev,
-      profile,
-    }));
-  };
-
-  const handleChangeWorkoutMode = (mode: WorkoutMode) => {
-    setState((prev) => ({
-      ...prev,
-      profile: {
-        ...prev.profile,
-        preferredLocation: mode,
-      },
-    }));
-  };
-
-  const handleSaveDietSettings = (dietSettings: DietSettings) => {
-    const nextDefaults = pickDefaultMealsForSettings(
-      MEAL_DATABASE,
-      dietSettings,
-      state.profile.goal
-    );
-    setState((prev) => ({
-      ...prev,
-      dietSettings,
-      selectedMealsBySlot: nextDefaults,
-    }));
-  };
-
-  const handleToggleMealCompleted = (slot: MealSlot, meal: MealItem) => {
-    const todayKey = getDateKey();
-    const existingLog = state.mealLogs.find(
-      (m) => m.dateKey === todayKey && m.slot === slot
-    );
-    const willBeCompleted = existingLog ? !existingLog.completed : true;
-
-    setState((prev) => {
-      const existingIdx = prev.mealLogs.findIndex(
-        (m) => m.dateKey === todayKey && m.slot === slot
-      );
-      if (existingIdx >= 0) {
-        const nextLogs = [...prev.mealLogs];
-        const current = nextLogs[existingIdx];
-        nextLogs[existingIdx] = {
-          ...current,
-          completed: !current.completed,
-          mealId: meal.id,
-          mealName: meal.name,
-          completedAt: !current.completed ? new Date().toISOString() : undefined,
-        };
-        return { ...prev, mealLogs: nextLogs };
+  const handleCompleteSession = (entry: WorkoutHistoryEntry) => {
+    setAppState((prev) => {
+      const nextDays = { ...prev.completedChallengeDays };
+      if (entry.challengeId && entry.dayNumber) {
+        const current = nextDays[entry.challengeId] ?? [];
+        if (!current.includes(entry.dayNumber)) {
+          nextDays[entry.challengeId] = [...current, entry.dayNumber];
+        }
       }
       return {
         ...prev,
-        mealLogs: [
-          ...prev.mealLogs,
-          {
-            dateKey: todayKey,
-            slot,
-            mealId: meal.id,
-            mealName: meal.name,
-            completed: true,
-            completedAt: new Date().toISOString(),
-          },
-        ],
+        history: [entry, ...prev.history],
+        completedChallengeDays: nextDays,
       };
     });
-
-    if (willBeCompleted) {
-      showBoom(
-        'Meal Logged!',
-        `${meal.name} added to your daily nutrition progress.`,
-        `+${meal.calories} kcal · +${meal.estimatedMacros.proteinGrams}g Protein`
-      );
-    }
+    setActiveSession(null);
+    setActiveTab('report');
   };
 
-  const handleReplaceMeal = (slot: MealSlot, mealId: string) => {
-    setState((prev) => ({
-      ...prev,
-      selectedMealsBySlot: {
-        ...prev.selectedMealsBySlot,
-        [slot]: mealId,
-      },
-    }));
-  };
-
-  const handleAddCustomFood = (entry: CustomFoodEntry) => {
-    setState((prev) => ({
-      ...prev,
-      customFoods: [...prev.customFoods, entry],
-    }));
-    showBoom(
-      'Food Logged!',
-      entry.portionDescription
-        ? `${entry.name} (${entry.portionDescription}) added to your daily total.`
-        : `${entry.name} added to your daily total.`,
-      `+${entry.calories ?? 0} kcal · +${entry.proteinGrams ?? 0}g Protein`
-    );
-  };
-
-  const handleAddGroceryItem = (name: string) => {
-    const trimmed = name.trim();
-    if (!trimmed) return;
-    setState((prev) => {
-      if (prev.groceryList.some((g) => g.name.toLowerCase() === trimmed.toLowerCase())) {
-        return prev;
-      }
-      return {
-        ...prev,
-        groceryList: [
-          { id: `gr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, name: trimmed, checked: false },
-          ...prev.groceryList,
-        ],
-      };
-    });
-  };
-
-  const handleToggleGroceryItem = (id: string) => {
-    setState((prev) => ({
-      ...prev,
-      groceryList: prev.groceryList.map((g) =>
-        g.id === id ? { ...g, checked: !g.checked } : g
-      ),
-    }));
-  };
-
-  const handleDeleteGroceryItem = (id: string) => {
-    setState((prev) => ({
-      ...prev,
-      groceryList: prev.groceryList.filter((g) => g.id !== id),
-    }));
-  };
-
-  const handleToggleRoutineHabit = () => {
+  const handleLogWeight = (weightKg: number) => {
     const todayKey = getDateKey();
-    const currentCompleted = Boolean(state.habitLogs[todayKey]?.routineCompleted);
-
-    setState((prev) => {
-      const existing = prev.habitLogs[todayKey] ?? {
-        dateKey: todayKey,
-        hydrationGlasses: 0,
-        sleepHours: 0,
-        routineCompleted: false,
-      };
+    setAppState((prev) => {
+      const filtered = prev.weightLogs.filter((w) => w.dateKey !== todayKey);
       return {
         ...prev,
-        habitLogs: {
-          ...prev.habitLogs,
-          [todayKey]: {
-            ...existing,
-            routineCompleted: !existing.routineCompleted,
-          },
-        },
-      };
-    });
-
-    if (!currentCompleted) {
-      showBoom(
-        'Daily Routine Done!',
-        'You checked off your daily healthy habits.',
-        '+20% Daily Progress'
-      );
-    }
-  };
-
-  const handleUpdateHydration = (delta: number) => {
-    const todayKey = getDateKey();
-    const prevCount = state.habitLogs[todayKey]?.hydrationGlasses ?? 0;
-    const nextCount = Math.max(0, Math.min(16, prevCount + delta));
-
-    setState((prev) => {
-      const existing = prev.habitLogs[todayKey] ?? {
-        dateKey: todayKey,
-        hydrationGlasses: 0,
-        sleepHours: 0,
-        routineCompleted: false,
-      };
-      return {
-        ...prev,
-        habitLogs: {
-          ...prev.habitLogs,
-          [todayKey]: {
-            ...existing,
-            hydrationGlasses: nextCount,
-          },
-        },
-      };
-    });
-
-    if (prevCount < 8 && nextCount >= 8) {
-      showBoom(
-        '8/8 Hydration Hit!',
-        'You reached your full daily water glass goal.',
-        '8 / 8 Glasses Complete'
-      );
-    }
-  };
-
-  const handleUpdateSleep = (hours: number) => {
-    const todayKey = getDateKey();
-    setState((prev) => {
-      const existing = prev.habitLogs[todayKey] ?? {
-        dateKey: todayKey,
-        hydrationGlasses: 0,
-        sleepHours: 0,
-        routineCompleted: false,
-      };
-      return {
-        ...prev,
-        habitLogs: {
-          ...prev.habitLogs,
-          [todayKey]: {
-            ...existing,
-            sleepHours: hours,
-          },
-        },
+        profile: { ...prev.profile, weightKg },
+        weightLogs: [...filtered, { id: `wl-${Date.now()}`, dateKey: todayKey, weightKg }],
       };
     });
   };
 
-  const handleClearAllData = () => {
-    const fresh = clearAppState();
-    setState(fresh);
-  };
-
-  const showOnboarding =
-    reopenOnboarding || (!state.profile.onboardingCompleted && !isAutostart);
-
-  if (showOnboarding) {
+  if (!appState.profile.onboardingCompleted) {
     return (
-      <>
-        <OnboardingWizard
-          initialProfile={state.profile}
-          initialDietPreference={state.dietSettings.preference}
-          onComplete={handleCompleteOnboarding}
-          onSkip={handleSkipOnboarding}
+      <div className="min-h-screen bg-[#F5F6FA]">
+        <OnboardingFlow
+          initialProfile={appState.profile}
+          onComplete={(updatedProfile, startImmediately) => {
+            setAppState((prev) => ({
+              ...prev,
+              profile: updatedProfile,
+            }));
+            if (startImmediately) {
+              const starter = WORKOUT_ROUTINES.full_body_shred_day1;
+              setPreviewContext({
+                routine: starter,
+                challengeId: updatedProfile.activeChallengeId,
+                dayNumber: 1,
+              });
+            }
+          }}
         />
-        <BoomPopup notification={boomPopup} onDismiss={() => setBoomPopup(null)} />
-      </>
+      </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F7F8] text-[#171717] pb-24">
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7">
-        <div key={activeTab} className="fitpro-tab-enter">
-          {activeTab === 'home' && (
-            <HomeView
-              state={state}
-              onNavigateTab={setActiveTab}
-              onStartQuickWorkout={handleStartWorkout}
-              onToggleRoutineHabit={handleToggleRoutineHabit}
+    <div className="min-h-screen bg-[#F5F6FA]">
+      <div className="max-w-md mx-auto min-h-screen bg-[#F5F6FA] relative shadow-xl border-x border-[#EAECEF]/70">
+        {activeTab === 'training' && (
+          <TrainingTab
+            profile={appState.profile}
+            history={appState.history}
+            completedChallengeDays={appState.completedChallengeDays}
+            customRoutines={appState.customRoutines}
+            onOpenRoutine={handleOpenRoutine}
+            onSaveCustomRoutine={(routine) =>
+              setAppState((prev) => ({
+                ...prev,
+                customRoutines: [routine, ...prev.customRoutines],
+              }))
+            }
+            onUpdateWeeklyGoal={(days) =>
+              setAppState((prev) => ({
+                ...prev,
+                profile: { ...prev.profile, weeklyGoalDays: days },
+              }))
+            }
+            onOpenDiscoverSearch={() => setActiveTab('discover')}
+            onOpenPremium={() => setActiveTab('settings')}
+          />
+        )}
+
+        {activeTab === 'discover' && <DiscoverTab onOpenRoutine={handleOpenRoutine} />}
+
+        {activeTab === 'diet' && (
+          <DietTab
+            dailyCalorieTarget={appState.dailyCalorieTarget}
+            favoriteRecipeIds={appState.favoriteRecipeIds}
+            loggedMeals={appState.loggedMeals}
+            mealPlan={appState.mealPlan}
+            groceries={appState.groceries}
+            weightKg={appState.profile.weightKg}
+            heightCm={appState.profile.heightCm}
+            mainGoal={appState.profile.mainGoal}
+            todayBurnedKcal={appState.history
+              .filter((h) => h.dateKey === getDateKey())
+              .reduce((acc, h) => acc + (h.caloriesBurned || 0), 0)}
+            onUpdateCalorieTarget={(dailyCalorieTarget) =>
+              setAppState((prev) => ({ ...prev, dailyCalorieTarget }))
+            }
+            onToggleFavorite={(recipeId) =>
+              setAppState((prev) => {
+                const exists = prev.favoriteRecipeIds.includes(recipeId);
+                return {
+                  ...prev,
+                  favoriteRecipeIds: exists
+                    ? prev.favoriteRecipeIds.filter((id) => id !== recipeId)
+                    : [recipeId, ...prev.favoriteRecipeIds],
+                };
+              })
+            }
+            onLogMeal={(meal) =>
+              setAppState((prev) => ({
+                ...prev,
+                loggedMeals: [
+                  {
+                    ...meal,
+                    id: `lm-${Date.now()}`,
+                    dateKey: getDateKey(),
+                    loggedAt: new Date().toISOString(),
+                  },
+                  ...prev.loggedMeals,
+                ],
+              }))
+            }
+            onDeleteLoggedMeal={(id) =>
+              setAppState((prev) => ({
+                ...prev,
+                loggedMeals: prev.loggedMeals.filter((m) => m.id !== id),
+              }))
+            }
+            onAddToMealPlan={(recipeId, mealtime) =>
+              setAppState((prev) => {
+                const exists = prev.mealPlan.some(
+                  (m) => m.recipeId === recipeId && m.mealtime === mealtime
+                );
+                if (exists) return prev;
+                return {
+                  ...prev,
+                  mealPlan: [
+                    ...prev.mealPlan,
+                    { id: `mp-${Date.now()}`, recipeId, mealtime },
+                  ],
+                };
+              })
+            }
+            onRemoveFromMealPlan={(id) =>
+              setAppState((prev) => ({
+                ...prev,
+                mealPlan: prev.mealPlan.filter((m) => m.id !== id),
+              }))
+            }
+            onUpdateGroceries={(groceries) =>
+              setAppState((prev) => ({ ...prev, groceries }))
+            }
+          />
+        )}
+
+        {activeTab === 'report' && (() => {
+          const summary = getDailyNutritionSummary(
+            appState.loggedMeals,
+            appState.dailyCalorieTarget,
+            getDateKey()
+          );
+          return (
+            <ReportTab
+              profile={appState.profile}
+              history={appState.history}
+              weightLogs={appState.weightLogs}
+              todayNutrition={{
+                calories: summary.calories,
+                targetCalories: appState.dailyCalorieTarget,
+                proteinG: summary.proteinG,
+              }}
+              onOpenDiet={() => setActiveTab('diet')}
+              onLogWeight={handleLogWeight}
+              onUpdateHeight={(heightCm) =>
+                setAppState((prev) => ({
+                  ...prev,
+                  profile: { ...prev.profile, heightCm },
+                }))
+              }
             />
-          )}
+          );
+        })()}
 
-          {activeTab === 'workout' && (
-            <WorkoutView
-              initialMode={state.profile.preferredLocation}
-              onChangeMode={handleChangeWorkoutMode}
-              onStartWorkout={handleStartWorkout}
-            />
-          )}
+        {activeTab === 'settings' && (
+          <SettingsTab
+            profile={appState.profile}
+            playerSettings={appState.playerSettings}
+            onUpdateProfile={(profile) => setAppState((prev) => ({ ...prev, profile }))}
+            onUpdatePlayerSettings={(playerSettings) =>
+              setAppState((prev) => ({ ...prev, playerSettings }))
+            }
+            onRetakeOnboarding={() =>
+              setAppState((prev) => ({
+                ...prev,
+                profile: { ...prev.profile, onboardingCompleted: false },
+              }))
+            }
+            onResetAllData={() => setAppState(clearAppState())}
+          />
+        )}
 
-          {activeTab === 'diet' && (
-            <DietView
-              profile={state.profile}
-              dietSettings={state.dietSettings}
-              selectedMealsBySlot={state.selectedMealsBySlot}
-              mealLogs={state.mealLogs}
-              customFoods={state.customFoods}
-              groceryList={state.groceryList}
-              onSaveDietSettings={handleSaveDietSettings}
-              onToggleMealCompleted={handleToggleMealCompleted}
-              onReplaceMeal={handleReplaceMeal}
-              onAddCustomFood={handleAddCustomFood}
-              onAddGroceryItem={handleAddGroceryItem}
-              onToggleGroceryItem={handleToggleGroceryItem}
-              onDeleteGroceryItem={handleDeleteGroceryItem}
-            />
-          )}
+        <BottomNav activeTab={activeTab} onSelect={setActiveTab} />
 
-          {activeTab === 'progress' && (
-            <ProgressView
-              state={state}
-              onUpdateHydration={handleUpdateHydration}
-              onUpdateSleep={handleUpdateSleep}
-              onToggleRoutineHabit={handleToggleRoutineHabit}
-              onNavigateTab={setActiveTab}
-            />
-          )}
+        {previewContext && (
+          <WorkoutPreviewModal
+            routine={previewContext.routine}
+            onClose={() => setPreviewContext(null)}
+            onStart={handleStartSession}
+            onOpenMusicSettings={() => {
+              setPreviewContext(null);
+              setActiveTab('settings');
+            }}
+          />
+        )}
 
-          {activeTab === 'profile' && (
-            <ProfileView
-              state={state}
-              onUpdateProfile={handleUpdateProfile}
-              onUpdateDietSettings={handleSaveDietSettings}
-              onClearAllData={handleClearAllData}
-              onOpenOnboarding={() => setReopenOnboarding(true)}
-            />
-          )}
-        </div>
-      </main>
-
-      <BottomNav activeTab={activeTab} onSelectTab={setActiveTab} />
-
-      {activeSession && (
-        <WorkoutPlayer
-          exercises={activeSession.exercises}
-          sessionTitle={activeSession.title}
-          category={activeSession.category}
-          mode={activeSession.mode}
-          onExit={() => setActiveSession(null)}
-          onCompleteWorkout={handleCompleteWorkout}
-          onReturnHome={() => {
-            setActiveSession(null);
-            setActiveTab('home');
-          }}
-        />
-      )}
-
-      <BoomPopup notification={boomPopup} onDismiss={() => setBoomPopup(null)} />
+        {activeSession && (
+          <ActiveWorkoutPlayer
+            routine={activeSession.routine}
+            exercises={activeSession.exercises}
+            challengeId={activeSession.challengeId}
+            dayNumber={activeSession.dayNumber}
+            playerSettings={appState.playerSettings}
+            weightKg={appState.profile.weightKg}
+            heightCm={appState.profile.heightCm}
+            onUpdatePlayerSettings={(playerSettings) =>
+              setAppState((prev) => ({ ...prev, playerSettings }))
+            }
+            onUpdateWeight={handleLogWeight}
+            onExit={() => setActiveSession(null)}
+            onComplete={handleCompleteSession}
+          />
+        )}
+      </div>
     </div>
   );
 }
+
+export default App;
